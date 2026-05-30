@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Eventify — Event Scheduler</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=Manrope:wght@300;400;500;600;700;800&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg:      #fdf6ff;
+    --surface: #ffffff;
+    --card:    #faf4ff;
+    --border:  #ead5ff;
+    --indigo:  #4f46e5;
+    --purple:  #9333ea;
+    --pink:    #db2777;
+    --green:   #16a34a;
+    --orange:  #ea580c;
+    --red:     #dc2626;
+    --sky:     #0284c7;
+    --text:    #1e1033;
+    --sub:     #6b4e8a;
+    --muted:   #b09cc8;
+    --radius:  14px;
+    --shadow:  0 2px 20px rgba(79,46,229,0.08);
+    --shadow-lg: 0 8px 40px rgba(79,46,229,0.12);
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body { background:var(--bg); color:var(--text); font-family:'Manrope',sans-serif; font-size:14px; min-height:100vh; }
+
+  body::before {
+    content:''; position:fixed; inset:0; pointer-events:none; z-index:0;
+    background:
+      radial-gradient(ellipse at 10% 10%, rgba(147,51,234,0.06) 0%, transparent 50%),
+      radial-gradient(ellipse at 90% 90%, rgba(219,39,119,0.04) 0%, transparent 50%);
+  }
+
+  /* ── HEADER ── */
+  header {
+    position:sticky; top:0; z-index:100;
+    background:rgba(253,246,255,0.92); backdrop-filter:blur(14px);
+    border-bottom:1px solid var(--border);
+    padding:0 36px; height:66px;
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .brand { display:flex; align-items:center; gap:12px; }
+  .brand-logo {
+    width:42px; height:42px; border-radius:12px;
+    background:linear-gradient(135deg,#4f46e5,#9333ea,#db2777);
+    display:flex; align-items:center; justify-content:center;
+    font-size:22px; box-shadow:0 4px 16px rgba(79,46,229,0.35);
+  }
+  .brand-name { font-family:'DM Serif Display',serif; font-size:24px; color:var(--indigo); letter-spacing:-0.5px; }
+  .brand-tag  { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:2px; margin-top:-4px; }
+
+  .hright { display:flex; align-items:center; gap:10px; }
+  .hbadge {
+    display:flex; align-items:center; gap:6px;
+    background:var(--surface); border:1px solid var(--border);
+    padding:7px 16px; border-radius:999px; font-size:12px; font-weight:600; color:var(--sub);
+    box-shadow:var(--shadow);
+  }
+  .hbadge-dot { width:6px; height:6px; border-radius:50%; background:var(--green); animation:pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  /* ── MAIN ── */
+  main { position:relative; z-index:1; max-width:1300px; margin:0 auto; padding:32px 28px; }
+
+  /* ── STATS ── */
+  .stats { display:grid; grid-template-columns:repeat(5,1fr); gap:12px; margin-bottom:28px; }
+  .scard {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); padding:18px 20px;
+    box-shadow:var(--shadow); transition:transform .2s;
+    display:flex; flex-direction:column; gap:6px;
+  }
+  .scard:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); }
+  .sc-top { display:flex; align-items:center; justify-content:space-between; }
+  .sc-label { font-size:10px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700; }
+  .sc-icon  { font-size:22px; }
+  .sc-val   { font-family:'DM Serif Display',serif; font-size:36px; line-height:1; }
+  .cv-indigo { color:var(--indigo); }
+  .cv-green  { color:var(--green); }
+  .cv-orange { color:var(--orange); }
+  .cv-red    { color:var(--red); }
+  .cv-sky    { color:var(--sky); }
+
+  /* ── LAYOUT ── */
+  .layout { display:grid; grid-template-columns:380px 1fr; gap:20px; align-items:start; }
+
+  /* ── FORM CARD ── */
+  .fcard {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); overflow:hidden;
+    box-shadow:var(--shadow); position:sticky; top:82px;
+  }
+  .fcard-head {
+    padding:18px 22px; border-bottom:1px solid var(--border);
+    background:linear-gradient(135deg,rgba(79,46,229,0.05),rgba(147,51,234,0.03));
+    display:flex; align-items:center; justify-content:space-between;
+  }
+  .fcard-title { font-family:'DM Serif Display',serif; font-size:18px; color:var(--text); display:flex; align-items:center; gap:8px; }
+  .fcard-body  { padding:22px; }
+
+  .fg { margin-bottom:13px; }
+  .fl { display:block; font-size:10px; color:var(--sub); text-transform:uppercase; letter-spacing:0.8px; font-weight:700; margin-bottom:5px; }
+  .fi {
+    width:100%; padding:10px 14px;
+    background:var(--card); border:1.5px solid var(--border);
+    border-radius:9px; color:var(--text);
+    font-family:'Manrope',sans-serif; font-size:13px; outline:none;
+    transition:border-color .2s, box-shadow .2s;
+  }
+  .fi:focus { border-color:var(--indigo); box-shadow:0 0 0 3px rgba(79,46,229,0.1); }
+  .fi::placeholder { color:var(--muted); }
+  select.fi { cursor:pointer; }
+  textarea.fi { resize:vertical; min-height:64px; }
+  .frow { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+
+  .btn {
+    padding:10px 16px; border-radius:9px;
+    font-family:'Manrope',sans-serif; font-size:13px; font-weight:700;
+    cursor:pointer; border:none; transition:all .2s;
+    display:inline-flex; align-items:center; gap:6px;
+  }
+  .btn-primary {
+    background:linear-gradient(135deg,var(--indigo),var(--purple));
+    color:#fff; width:100%; justify-content:center; padding:12px;
+    box-shadow:0 4px 14px rgba(79,46,229,0.35);
+  }
+  .btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 24px rgba(79,46,229,0.45); }
+  .btn-danger { background:#fff1f2; color:var(--red); border:1.5px solid #fecdd3; }
+  .btn-danger:hover { background:#ffe4e6; }
+  .btn-edit   { background:#eef2ff; color:var(--indigo); border:1.5px solid #c7d2fe; }
+  .btn-edit:hover   { background:#e0e7ff; }
+  .btn-ghost  { background:transparent; color:var(--muted); border:1.5px solid var(--border); }
+  .btn-ghost:hover  { color:var(--sub); }
+  .btn-sm { padding:5px 12px; font-size:11px; border-radius:7px; }
+
+  .factions { display:flex; gap:8px; margin-top:4px; }
+  .factions .btn-primary { flex:1; }
+
+  .mpill {
+    padding:4px 12px; border-radius:999px; font-size:10px; font-weight:700;
+    text-transform:uppercase; letter-spacing:0.5px;
+  }
+  .mp-add  { background:#f0fdf4; color:var(--green); border:1px solid #bbf7d0; }
+  .mp-edit { background:#eef2ff; color:var(--indigo); border:1px solid #c7d2fe; }
+
+  /* ── EVENTS SECTION ── */
+  .esec-head { display:flex; align-items:center; justify-content:space-between; margin-bottom:14px; flex-wrap:wrap; gap:10px; }
+  .esec-title { font-family:'DM Serif Display',serif; font-size:22px; color:var(--text); }
+
+  .toolbar { display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .sw { position:relative; }
+  .si {
+    padding:9px 13px 9px 34px; width:200px;
+    background:var(--surface); border:1.5px solid var(--border);
+    border-radius:9px; color:var(--text);
+    font-family:'Manrope',sans-serif; font-size:12px; outline:none;
+    transition:border-color .2s;
+  }
+  .si:focus { border-color:var(--indigo); }
+  .si::placeholder { color:var(--muted); }
+  .sico { position:absolute; left:10px; top:50%; transform:translateY(-50%); color:var(--muted); pointer-events:none; }
+
+  .cat-tabs { display:flex; gap:6px; flex-wrap:wrap; margin-bottom:16px; }
+  .ctab {
+    padding:5px 14px; border-radius:999px; font-size:11px; font-weight:700;
+    cursor:pointer; border:1.5px solid var(--border);
+    background:transparent; color:var(--muted); transition:all .2s;
+    font-family:'Manrope',sans-serif;
+  }
+  .ctab:hover { border-color:var(--indigo); color:var(--indigo); }
+  .ctab.active { background:var(--indigo); color:#fff; border-color:var(--indigo); }
+
+  /* ── EVENT CARDS ── */
+  .events-list { display:flex; flex-direction:column; gap:12px; }
+
+  .ecard {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:var(--radius); overflow:hidden;
+    display:grid; grid-template-columns:8px 1fr;
+    box-shadow:var(--shadow);
+    transition:transform .2s, box-shadow .2s;
+    animation:fadeUp .35s ease both;
+  }
+  .ecard:hover { transform:translateY(-2px); box-shadow:var(--shadow-lg); }
+  @keyframes fadeUp { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+  .ecard-stripe { background:var(--indigo); }
+  .ecard-stripe.upcoming   { background:linear-gradient(180deg,#4f46e5,#9333ea); }
+  .ecard-stripe.completed  { background:linear-gradient(180deg,#16a34a,#4ade80); }
+  .ecard-stripe.cancelled  { background:linear-gradient(180deg,#dc2626,#f87171); }
+  .ecard-stripe.postponed  { background:linear-gradient(180deg,#ea580c,#fb923c); }
+
+  .ecard-body { padding:16px 18px; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }
+
+  .ecard-date {
+    min-width:56px; text-align:center;
+    background:var(--card); border:1px solid var(--border);
+    border-radius:10px; padding:8px 10px; flex-shrink:0;
+  }
+  .edate-month { font-size:9px; color:var(--muted); text-transform:uppercase; letter-spacing:1px; font-weight:700; }
+  .edate-day   { font-family:'DM Serif Display',serif; font-size:26px; color:var(--indigo); line-height:1; }
+  .edate-year  { font-size:9px; color:var(--muted); font-weight:600; }
+
+  .ecard-info { flex:1; min-width:180px; }
+  .ecard-title { font-family:'DM Serif Display',serif; font-size:16px; color:var(--text); margin-bottom:4px; }
+  .ecard-desc  { font-size:12px; color:var(--sub); line-height:1.5; margin-bottom:8px; }
+  .ecard-meta  { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+  .emeta-item  { display:flex; align-items:center; gap:4px; font-size:11px; color:var(--muted); font-weight:500; }
+
+  .ecard-right { display:flex; flex-direction:column; align-items:flex-end; gap:8px; flex-shrink:0; }
+  .cat-pill {
+    padding:3px 10px; border-radius:999px; font-size:10px; font-weight:700;
+    background:#eef2ff; color:var(--indigo); border:1px solid #c7d2fe;
+  }
+  .sbadge { padding:3px 10px; border-radius:999px; font-size:10px; font-weight:700; }
+  .sb-upcoming  { background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; }
+  .sb-completed { background:#f0fdf4; color:var(--green); border:1px solid #bbf7d0; }
+  .sb-cancelled { background:#fff1f2; color:var(--red); border:1px solid #fecdd3; }
+  .sb-postponed { background:#fff7ed; color:var(--orange); border:1px solid #fed7aa; }
+  .ecard-btns { display:flex; gap:6px; }
+
+  .empty { text-align:center; padding:52px 20px; color:var(--muted); }
+  .empty .eico { font-size:48px; margin-bottom:10px; opacity:.5; }
+
+  #toast {
+    position:fixed; bottom:24px; right:24px; z-index:9999;
+    padding:12px 18px; border-radius:10px; font-size:13px; font-weight:600;
+    transform:translateY(60px); opacity:0;
+    transition:all .35s cubic-bezier(.34,1.56,.64,1);
+    pointer-events:none; display:flex; align-items:center; gap:8px;
+    box-shadow:var(--shadow-lg);
+  }
+  #toast.show { transform:translateY(0); opacity:1; }
+  #toast.success { background:#f0fdf4; border:1px solid #86efac; color:#166534; }
+  #toast.error   { background:#fff1f2; border:1px solid #fca5a5; color:#991b1b; }
+
+  .loader { width:13px; height:13px; border:2px solid rgba(255,255,255,0.3); border-top-color:#fff; border-radius:50%; animation:spin .6s linear infinite; display:inline-block; }
+  @keyframes spin { to{transform:rotate(360deg)} }
+
+  .overlay {
+    position:fixed; inset:0; background:rgba(30,16,51,0.5);
+    backdrop-filter:blur(6px); z-index:1000;
+    display:flex; align-items:center; justify-content:center;
+    opacity:0; pointer-events:none; transition:opacity .2s;
+  }
+  .overlay.active { opacity:1; pointer-events:all; }
+  .modal {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:20px; padding:34px; max-width:360px; width:90%;
+    transform:scale(.93); transition:transform .25s cubic-bezier(.34,1.56,.64,1);
+    text-align:center; box-shadow:var(--shadow-lg);
+  }
+  .overlay.active .modal { transform:scale(1); }
+  .modal-icon { font-size:46px; margin-bottom:12px; }
+  .modal h3 { font-family:'DM Serif Display',serif; font-size:22px; margin-bottom:8px; }
+  .modal p  { color:var(--sub); font-size:13px; margin-bottom:22px; line-height:1.6; }
+  .modal-btns { display:flex; gap:10px; justify-content:center; }
+  .modal-btns .btn { min-width:110px; justify-content:center; }
+
+  @media(max-width:1060px){ .layout{grid-template-columns:1fr;} .fcard{position:static;} }
+  @media(max-width:640px){ header{padding:0 16px;} main{padding:20px 14px;} .stats{grid-template-columns:repeat(2,1fr);} .ecard-body{flex-direction:column;} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <div class="brand-logo">📅</div>
+    <div>
+      <div class="brand-name">Eventify</div>
+      <div class="brand-tag">Event Scheduler</div>
+    </div>
+  </div>
+  <div class="hright">
+    <div class="hbadge"><span class="hbadge-dot"></span><span id="api-status">Connecting…</span></div>
+  </div>
+</header>
+
+<main>
+
+  <div class="stats">
+    <div class="scard">
+      <div class="sc-top"><div class="sc-label">Total Events</div><div class="sc-icon">📅</div></div>
+      <div class="sc-val cv-indigo" id="s-total">0</div>
+    </div>
+    <div class="scard">
+      <div class="sc-top"><div class="sc-label">Upcoming</div><div class="sc-icon">🔜</div></div>
+      <div class="sc-val cv-sky" id="s-upcoming">0</div>
+    </div>
+    <div class="scard">
+      <div class="sc-top"><div class="sc-label">Completed</div><div class="sc-icon">✅</div></div>
+      <div class="sc-val cv-green" id="s-completed">0</div>
+    </div>
+    <div class="scard">
+      <div class="sc-top"><div class="sc-label">Cancelled</div><div class="sc-icon">❌</div></div>
+      <div class="sc-val cv-red" id="s-cancelled">0</div>
+    </div>
+    <div class="scard">
+      <div class="sc-top"><div class="sc-label">Categories</div><div class="sc-icon">🏷️</div></div>
+      <div class="sc-val cv-orange" id="s-cats">0</div>
+    </div>
+  </div>
+
+  <div class="layout">
+
+    <!-- FORM -->
+    <div class="fcard">
+      <div class="fcard-head">
+        <div class="fcard-title">📝 Event Details</div>
+        <span class="mpill mp-add" id="mode-label">+ New</span>
+      </div>
+      <div class="fcard-body">
+        <input type="hidden" id="ev-id"/>
+
+        <div class="fg">
+          <label class="fl">Event Title</label>
+          <input class="fi" id="f-title" placeholder="e.g. Tech Summit 2026"/>
+        </div>
+        <div class="fg">
+          <label class="fl">Description</label>
+          <textarea class="fi" id="f-desc" placeholder="Brief description…"></textarea>
+        </div>
+        <div class="frow">
+          <div class="fg">
+            <label class="fl">Date</label>
+            <input class="fi" id="f-date" type="date"/>
+          </div>
+          <div class="fg">
+            <label class="fl">Time</label>
+            <input class="fi" id="f-time" type="time"/>
+          </div>
+        </div>
+        <div class="fg">
+          <label class="fl">Location</label>
+          <input class="fi" id="f-location" placeholder="e.g. School Gymnasium"/>
+        </div>
+        <div class="fg">
+          <label class="fl">Organizer</label>
+          <input class="fi" id="f-organizer" placeholder="e.g. SSG"/>
+        </div>
+        <div class="frow">
+          <div class="fg">
+            <label class="fl">Category</label>
+            <select class="fi" id="f-category">
+              <option value="">— Select —</option>
+              <option>Academic</option>
+              <option>Sports</option>
+              <option>Cultural</option>
+              <option>Seminar</option>
+              <option>Ceremony</option>
+              <option>Workshop</option>
+              <option>Social</option>
+              <option>Meeting</option>
+            </select>
+          </div>
+          <div class="fg">
+            <label class="fl">Status</label>
+            <select class="fi" id="f-status">
+              <option value="">— Select —</option>
+              <option>Upcoming</option>
+              <option>Completed</option>
+              <option>Cancelled</option>
+              <option>Postponed</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="factions">
+          <button class="btn btn-primary" id="btn-submit" onclick="submitForm()">
+            <span id="submit-text">📅 Add Event</span>
+          </button>
+          <button class="btn btn-ghost btn-sm" onclick="resetForm()">Clear</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- EVENTS LIST -->
+    <div>
+      <div class="esec-head">
+        <div class="esec-title">Scheduled Events</div>
+        <div class="toolbar">
+          <div class="sw">
+            <span class="sico">🔍</span>
+            <input class="si" id="search" placeholder="Search events…" oninput="applyFilters()"/>
+          </div>
+        </div>
+      </div>
+      <div class="cat-tabs" id="cat-tabs">
+        <button class="ctab active" onclick="filterCat('all',this)">All</button>
+      </div>
+      <div class="events-list" id="events-list">
+        <div class="empty"><div class="eico">⏳</div><p>Loading events…</p></div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<div id="toast"></div>
+
+<div class="overlay" id="modal-overlay">
+  <div class="modal">
+    <div class="modal-icon">🗑️</div>
+    <h3>Delete Event?</h3>
+    <p id="modal-text">This event will be permanently removed.</p>
+    <div class="modal-btns">
+      <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+      <button class="btn btn-danger" id="btn-del">Delete</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API = "http://localhost/events-api/api/events";
+let events = [], deleteId = null, activeCat = 'all';
+
+window.onload = () => {
+  document.getElementById("f-date").value = new Date().toISOString().split("T")[0];
+  load();
+};
+
+async function load() {
+  try {
+    const res  = await fetch(`${API}/read.php`);
+    const json = await res.json();
+    events = json.data || [];
+    renderEvents(events);
+    updateStats(events);
+    buildCatTabs(events);
+    document.getElementById("api-status").textContent = "🟢 Online";
+  } catch(e) {
+    document.getElementById("api-status").textContent = "🔴 Offline";
+    document.getElementById("events-list").innerHTML = `<div class="empty"><div class="eico">⚠️</div><p>Cannot connect. Check Laragon.</p></div>`;
+    showToast("Cannot connect to API.", "error");
+  }
+}
+
+function catEmoji(c) {
+  const m = {"Academic":"🎓","Sports":"⚽","Cultural":"🎭","Seminar":"💡","Ceremony":"🎓","Workshop":"🔧","Social":"🎉","Meeting":"💼"};
+  return m[c] || "📌";
+}
+
+function statusBadge(s) {
+  const m = {"Upcoming":"sb-upcoming","Completed":"sb-completed","Cancelled":"sb-cancelled","Postponed":"sb-postponed"};
+  return `<span class="sbadge ${m[s]||'sb-upcoming'}">${esc(s)}</span>`;
+}
+
+function stripeClass(s) {
+  const m = {"Upcoming":"upcoming","Completed":"completed","Cancelled":"cancelled","Postponed":"postponed"};
+  return m[s] || "upcoming";
+}
+
+function fmtDate(d) {
+  const dt = new Date(d + "T00:00:00");
+  return {
+    month: dt.toLocaleString("en",{month:"short"}).toUpperCase(),
+    day:   dt.getDate(),
+    year:  dt.getFullYear()
+  };
+}
+
+function fmtTime(t) {
+  if (!t) return "—";
+  const [h,m] = t.split(":");
+  const hr = parseInt(h), ap = hr >= 12 ? "PM" : "AM";
+  return `${String(hr%12||12).padStart(2,"0")}:${m} ${ap}`;
+}
+
+function renderEvents(data) {
+  const list = document.getElementById("events-list");
+  if (!data.length) { list.innerHTML=`<div class="empty"><div class="eico">📭</div><p>No events found.</p></div>`; return; }
+  list.innerHTML = data.map((e,i) => {
+    const d = fmtDate(e.date);
+    return `
+    <div class="ecard" style="animation-delay:${i*.04}s">
+      <div class="ecard-stripe ${stripeClass(e.status)}"></div>
+      <div class="ecard-body">
+        <div class="ecard-date">
+          <div class="edate-month">${d.month}</div>
+          <div class="edate-day">${d.day}</div>
+          <div class="edate-year">${d.year}</div>
+        </div>
+        <div class="ecard-info">
+          <div class="ecard-title">${esc(e.title)}</div>
+          ${e.description ? `<div class="ecard-desc">${esc(e.description)}</div>` : ""}
+          <div class="ecard-meta">
+            <span class="emeta-item">🕐 ${fmtTime(e.time)}</span>
+            <span class="emeta-item">📍 ${esc(e.location)}</span>
+            <span class="emeta-item">👤 ${esc(e.organizer)}</span>
+          </div>
+        </div>
+        <div class="ecard-right">
+          <span class="cat-pill">${catEmoji(e.category)} ${esc(e.category)}</span>
+          ${statusBadge(e.status)}
+          <div class="ecard-btns">
+            <button class="btn btn-edit btn-sm" onclick="editEvent(${e.id})">✏️ Edit</button>
+            <button class="btn btn-danger btn-sm" onclick="confirmDel(${e.id},'${esc(e.title)}')">🗑️</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }).join("");
+}
+
+function buildCatTabs(data) {
+  const cats = ['All', ...new Set(data.map(e=>e.category))];
+  document.getElementById("cat-tabs").innerHTML = cats.map(c=>`
+    <button class="ctab ${c==='All'?'active':''}" onclick="filterCat('${c==='All'?'all':c}',this)">${c==='All'?'All':catEmoji(c)+' '+c}</button>
+  `).join("");
+}
+
+function filterCat(cat, btn) {
+  activeCat = cat;
+  document.querySelectorAll(".ctab").forEach(b=>b.classList.remove("active"));
+  btn.classList.add("active");
+  applyFilters();
+}
+
+function applyFilters() {
+  const q = document.getElementById("search").value.toLowerCase();
+  const filtered = events.filter(e => {
+    const mc = activeCat==='all' || e.category===activeCat;
+    const ms = !q || e.title.toLowerCase().includes(q) || e.location.toLowerCase().includes(q) || e.organizer.toLowerCase().includes(q);
+    return mc && ms;
+  });
+  renderEvents(filtered);
+}
+
+function updateStats(data) {
+  document.getElementById("s-total").textContent    = data.length;
+  document.getElementById("s-upcoming").textContent = data.filter(e=>e.status==="Upcoming").length;
+  document.getElementById("s-completed").textContent= data.filter(e=>e.status==="Completed").length;
+  document.getElementById("s-cancelled").textContent= data.filter(e=>e.status==="Cancelled").length;
+  document.getElementById("s-cats").textContent     = new Set(data.map(e=>e.category)).size;
+}
+
+async function submitForm() {
+  const id       = document.getElementById("ev-id").value;
+  const title    = document.getElementById("f-title").value.trim();
+  const desc     = document.getElementById("f-desc").value.trim();
+  const date     = document.getElementById("f-date").value;
+  const time     = document.getElementById("f-time").value;
+  const location = document.getElementById("f-location").value.trim();
+  const organizer= document.getElementById("f-organizer").value.trim();
+  const category = document.getElementById("f-category").value;
+  const status   = document.getElementById("f-status").value;
+
+  if (!title||!date||!time||!location||!organizer||!category||!status) { showToast("Please fill in all fields.","error"); return; }
+
+  const btn=document.getElementById("btn-submit"), txt=document.getElementById("submit-text");
+  btn.disabled=true; txt.innerHTML=`<span class="loader"></span> Saving…`;
+
+  const body={title,description:desc,date,time,location,organizer,category,status};
+  let url=`${API}/create.php`, method="POST";
+  if (id) { body.id=id; url=`${API}/update.php`; method="PUT"; }
+
+  try {
+    const res  = await fetch(url,{method,headers:{"Content-Type":"application/json"},body:JSON.stringify(body)});
+    const json = await res.json();
+    if (json.status==="success") { showToast(id?"Event updated!":"Event added!","success"); resetForm(); load(); }
+    else showToast(json.message||"Error.","error");
+  } catch(e) { showToast("API error: "+e.message,"error"); }
+
+  btn.disabled=false;
+  txt.innerHTML = id ? "📅 Update Event" : "📅 Add Event";
+}
+
+async function editEvent(id) {
+  try {
+    const res  = await fetch(`${API}/read_one.php?id=${id}`);
+    const json = await res.json();
+    if (json.status!=="success") { showToast("Not found.","error"); return; }
+    const d=json.data;
+    document.getElementById("ev-id").value       = d.id;
+    document.getElementById("f-title").value     = d.title;
+    document.getElementById("f-desc").value      = d.description||"";
+    document.getElementById("f-date").value      = d.date;
+    document.getElementById("f-time").value      = d.time;
+    document.getElementById("f-location").value  = d.location;
+    document.getElementById("f-organizer").value = d.organizer;
+    document.getElementById("f-category").value  = d.category;
+    document.getElementById("f-status").value    = d.status;
+    document.getElementById("mode-label").className   = "mpill mp-edit";
+    document.getElementById("mode-label").textContent = "✏️ Edit";
+    document.getElementById("submit-text").textContent = "📅 Update Event";
+    window.scrollTo({top:0,behavior:"smooth"});
+  } catch(e) { showToast("Failed to load.","error"); }
+}
+
+function resetForm() {
+  document.getElementById("ev-id").value="";
+  ["f-title","f-desc","f-location","f-organizer","f-category","f-status","f-time"].forEach(id=>document.getElementById(id).value="");
+  document.getElementById("f-date").value = new Date().toISOString().split("T")[0];
+  document.getElementById("mode-label").className   = "mpill mp-add";
+  document.getElementById("mode-label").textContent = "+ New";
+  document.getElementById("submit-text").textContent = "📅 Add Event";
+}
+
+function confirmDel(id,title) {
+  deleteId=id;
+  document.getElementById("modal-text").textContent=`Delete "${title}"?`;
+  document.getElementById("modal-overlay").classList.add("active");
+  document.getElementById("btn-del").onclick=doDel;
+}
+function closeModal() { document.getElementById("modal-overlay").classList.remove("active"); deleteId=null; }
+async function doDel() {
+  if (!deleteId) return;
+  const id=deleteId; closeModal();
+  try {
+    const res  = await fetch(`${API}/delete.php`,{method:"DELETE",headers:{"Content-Type":"application/json"},body:JSON.stringify({id})});
+    const json = await res.json();
+    if (json.status==="success") { showToast("Event deleted.","success"); load(); }
+    else showToast(json.message||"Failed.","error");
+  } catch(e) { showToast("Error: "+e.message,"error"); }
+}
+
+let tt;
+function showToast(msg,type="success") {
+  const t=document.getElementById("toast");
+  t.textContent=(type==="success"?"✓ ":"✕ ")+msg;
+  t.className=`show ${type}`; clearTimeout(tt);
+  tt=setTimeout(()=>{t.className="";},3500);
+}
+function esc(s){ return String(s).replace(/[&<>"']/g,m=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[m])); }
+document.getElementById("modal-overlay").addEventListener("click",function(e){if(e.target===this)closeModal();});
+</script>
+</body>
+</html>
